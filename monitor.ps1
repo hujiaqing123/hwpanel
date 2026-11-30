@@ -361,21 +361,18 @@ $timer = New-Object System.Windows.Forms.Timer
 $timer.Interval = 500
 $timer.Add_Tick({ Refresh-All })
 
-# 自检模式：灌入合成历史，渲染条 PNG 后退出，不显示窗口。
+# 自检模式：按真实采集连续跑 16 帧（曲线是真实历史），渲染条 PNG 后退出，不显示窗口。
 if ($script:SelfTest) {
     $timer.Stop()
     $form.Visible = $false
-    $r = New-Object System.Random(12345)
-    foreach ($k in @('cpu', 'mem', 'disk', 'gpu', 'vram', 'net')) {
-        $seq = @()
-        for ($i = 0; $i -lt 60; $i++) {
-            $base = 45 + (30 * [math]::Sin($i / 6.0))
-            $seq += [math]::Max(2, [math]::Min(98, ($base + ($r.NextDouble() * 18 - 9))))
-        }
-        $Global:S.Hist[$k] = $seq
+    for ($i = 0; $i -lt 16; $i++) {
+        Refresh-All
+        Start-Sleep -Milliseconds 500
     }
     Refresh-All
-    Write-Output "SELFTEST_DONE dir=$script:SelfTestDir"
+    $vals = ''
+    foreach ($it in $script:Items) { $vals += (" {0}={1}" -f $it.label, $it.val) }
+    Write-Output ("SELFTEST_DONE dir=$script:SelfTestDir" + $vals)
     $form.Close()
     return
 }
