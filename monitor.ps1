@@ -123,7 +123,7 @@ $script:Items = @(
     @{ key = 'mem';  label = '内存'; color = $script:C_Mem;  w = 70; pct = 0.0; val = '--' },
     @{ key = 'disk'; label = '硬盘'; color = $script:C_Disk; w = 70; pct = 0.0; val = '--' },
     @{ key = 'gpu';  label = 'GPU';  color = $script:C_Gpu;  w = 60; pct = 0.0; val = '--' },
-    @{ key = 'net';  label = '网络'; color = $script:C_Net;  w = 92; pct = 0.0; val = '--' }
+    @{ key = 'net';  label = '网络'; color = $script:C_Net;  w = 120; pct = 0.0; val = '--' }
 )
 
 # 玻璃主体尺寸与原点；各栏宽度不等（网络栏单位名长，单独加宽）
@@ -163,6 +163,7 @@ $form.Controls.Add($pic)
 # ---------- 字体（标签弱化 / 数值突出，比例约 1 : 1.43）----------
 $script:F_Label = New-Object System.Drawing.Font('Microsoft YaHei UI', 7.5, [System.Drawing.FontStyle]::Regular)
 $script:F_Val   = New-Object System.Drawing.Font('Segoe UI', 10.5, [System.Drawing.FontStyle]::Bold)
+$script:F_ValSmall = New-Object System.Drawing.Font('Segoe UI', 9.5, [System.Drawing.FontStyle]::Bold)
 
 # ---------- 自绘 ----------
 $script:SelfTest = ($args -contains '-SelfTest')
@@ -237,11 +238,19 @@ function Draw-Bar {
         $brDim  = New-Object System.Drawing.SolidBrush($script:C_Dim)
         $brMain = New-Object System.Drawing.SolidBrush($accent)
 
-        # 标签靠左、数值靠右：同一矩形内垂直居中
+        # 标签靠左、数值靠右：同一矩形内垂直居中；宽度不足时数值自动缩字号，避免压住标签
         $val = [string]$it.val
-        $textRect = New-Object System.Drawing.RectangleF([single]($x + 2), [single]$oy, [single]($iw - 4), [single]16)
+        $avail = $iw - 4
+        $labelW = $g.MeasureString($it.label, $script:F_Label).Width
+        $valFont = $script:F_Val
+        $valW = $g.MeasureString($val, $valFont).Width
+        if (($labelW + $valW + 8) -gt $avail) {
+            $valFont = $script:F_ValSmall
+            $valW = $g.MeasureString($val, $valFont).Width
+        }
+        $textRect = New-Object System.Drawing.RectangleF([single]($x + 2), [single]$oy, [single]$avail, [single]16)
         $g.DrawString($it.label, $script:F_Label, $brDim, $textRect, $sfNear)
-        $g.DrawString($val, $script:F_Val, $brMain, $textRect, $sfFar)
+        $g.DrawString($val, $valFont, $brMain, $textRect, $sfFar)
 
         # 迷你趋势曲线：渐变面积 + 细发光折线
         $hist = $Global:S.Hist[$it.key]
